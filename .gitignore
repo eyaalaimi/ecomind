@@ -1,0 +1,75 @@
+# Herotopia .gitignore
+
+# Frontend (React/Vite)
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+frontend/.env.production
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+
+# Backend (Spring Boot/Maven)
+backend/target/
+backend/.mvn/
+backend/mvnw
+backend/mvnw.cmd
+backend/.idea/
+backend/*.iml
+backend/*.iws
+backend/*.ipr
+backend/.settings/
+backend/.classpath
+backend/.project
+
+# Database
+*.sql.backup
+*.sql.bak
+database/backups/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
+backend/logs/
+
+# Environment
+.env
+.env.local
+.env.production
+
+# Compiled
+*.class
+*.jar
+!backend/.mvn/wrapper/maven-wrapper.jar
+
+# Package Files
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Temporary
+tmp/
+temp/
+*.tmp
+
+# Security
+application-prod.properties
+*.key
+*.pem
+*.crt
