@@ -1,16 +1,50 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Mail, MapPin, Calendar, Award, Edit2, MessageCircle } from 'lucide-react';
+import { usersAPI } from '../../services/api';
+
+interface UserStats {
+  greenPoints: number;
+  forumPosts: number;
+  initiativesJoined: number;
+  orders: number;
+}
 
 export default function Profile() {
   const { userId } = useParams();
   const { user: currentUser } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
+  const [stats, setStats] = useState<UserStats>({
+    greenPoints: 0,
+    forumPosts: 0,
+    initiativesJoined: 0,
+    orders: 0,
+  });
+  const [loading, setLoading] = useState(true);
 
   // In production, fetch user by userId if different from currentUser
   const isOwnProfile = !userId || userId === currentUser?.id;
   const profileUser = currentUser; // Replace with fetched user data
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      if (isOwnProfile && currentUser) {
+        try {
+          const data = await usersAPI.getStats() as UserStats;
+          setStats(data);
+        } catch (error) {
+          console.error('Failed to fetch stats:', error);
+        } finally {
+          setLoading(false);
+        }
+      } else {
+        setLoading(false);
+      }
+    };
+
+    fetchStats();
+  }, [isOwnProfile, currentUser]);
 
   return (
     <div className="min-h-screen bg-gray-50 py-8">
@@ -79,19 +113,27 @@ export default function Profile() {
             {/* Stats */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8 p-6 bg-gray-50 rounded-lg">
               <div className="text-center">
-                <div className="text-gray-900 text-2xl mb-1">{profileUser?.greenPoints || 0}</div>
+                <div className="text-gray-900 text-2xl mb-1">
+                  {loading ? '...' : (isOwnProfile ? stats.greenPoints : profileUser?.greenPoints || 0)}
+                </div>
                 <div className="text-gray-600">Green Points</div>
               </div>
               <div className="text-center">
-                <div className="text-gray-900 text-2xl mb-1">23</div>
+                <div className="text-gray-900 text-2xl mb-1">
+                  {loading ? '...' : (isOwnProfile ? stats.forumPosts : 0)}
+                </div>
                 <div className="text-gray-600">Forum Posts</div>
               </div>
               <div className="text-center">
-                <div className="text-gray-900 text-2xl mb-1">5</div>
+                <div className="text-gray-900 text-2xl mb-1">
+                  {loading ? '...' : (isOwnProfile ? stats.initiativesJoined : 0)}
+                </div>
                 <div className="text-gray-600">Initiatives</div>
               </div>
               <div className="text-center">
-                <div className="text-gray-900 text-2xl mb-1">8</div>
+                <div className="text-gray-900 text-2xl mb-1">
+                  {loading ? '...' : (isOwnProfile ? stats.orders : 0)}
+                </div>
                 <div className="text-gray-600">Orders</div>
               </div>
             </div>

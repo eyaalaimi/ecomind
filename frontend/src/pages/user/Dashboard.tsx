@@ -1,15 +1,48 @@
 import { useAuth } from '../../context/AuthContext';
 import { Link } from 'react-router-dom';
 import { MessageSquare, ShoppingBag, Leaf, Calendar, TrendingUp, Award, Users, Package } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { usersAPI } from '../../services/api';
+
+interface UserStats {
+  greenPoints: number;
+  forumPosts: number;
+  initiativesJoined: number;
+  orders: number;
+}
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const [stats, setStats] = useState<UserStats>({
+    greenPoints: 0,
+    forumPosts: 0,
+    initiativesJoined: 0,
+    orders: 0,
+  });
+  const [loading, setLoading] = useState(true);
 
-  const stats = [
-    { label: 'Green Points', value: user?.greenPoints || 0, icon: Leaf, color: 'text-green-600', bg: 'bg-green-100' },
-    { label: 'Forum Posts', value: 23, icon: MessageSquare, color: 'text-blue-600', bg: 'bg-blue-100' },
-    { label: 'Initiatives Joined', value: 5, icon: Users, color: 'text-purple-600', bg: 'bg-purple-100' },
-    { label: 'Orders', value: 8, icon: Package, color: 'text-orange-600', bg: 'bg-orange-100' },
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const data = await usersAPI.getStats() as UserStats;
+        setStats(data);
+      } catch (error) {
+        console.error('Failed to fetch stats:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (user) {
+      fetchStats();
+    }
+  }, [user]);
+
+  const statsCards = [
+    { label: 'Green Points', value: stats.greenPoints, icon: Leaf, color: 'text-green-600', bg: 'bg-green-100' },
+    { label: 'Forum Posts', value: stats.forumPosts, icon: MessageSquare, color: 'text-blue-600', bg: 'bg-blue-100' },
+    { label: 'Initiatives Joined', value: stats.initiativesJoined, icon: Users, color: 'text-purple-600', bg: 'bg-purple-100' },
+    { label: 'Orders', value: stats.orders, icon: Package, color: 'text-orange-600', bg: 'bg-orange-100' },
   ];
 
   const recentActivity = [
@@ -37,7 +70,7 @@ export default function Dashboard() {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          {stats.map((stat, index) => {
+          {statsCards.map((stat, index) => {
             const Icon = stat.icon;
             return (
               <div key={index} className="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
@@ -47,7 +80,9 @@ export default function Dashboard() {
                   </div>
                   <TrendingUp className="h-5 w-5 text-gray-400" />
                 </div>
-                <div className="text-gray-900 text-3xl mb-1">{stat.value}</div>
+                <div className="text-gray-900 text-3xl mb-1">
+                  {loading ? '...' : stat.value}
+                </div>
                 <div className="text-gray-600">{stat.label}</div>
               </div>
             );
@@ -106,7 +141,9 @@ export default function Dashboard() {
                 <Award className="h-6 w-6" />
                 <h3 className="text-white">Green Points</h3>
               </div>
-              <div className="text-white text-4xl mb-2">{user?.greenPoints || 0}</div>
+              <div className="text-white text-4xl mb-2">
+                {loading ? '...' : stats.greenPoints}
+              </div>
               <p className="text-green-100 mb-4">Keep earning by participating in initiatives!</p>
               <Link to="/initiatives" className="inline-flex items-center space-x-2 text-white hover:text-green-100">
                 <span>Find Initiatives</span>

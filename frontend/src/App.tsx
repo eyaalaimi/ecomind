@@ -24,6 +24,7 @@ import Notifications from './pages/user/Notifications';
 // Social Pages
 import Forum from './pages/social/Forum';
 import PostView from './pages/social/PostView';
+import NewPost from './pages/social/NewPost';
 import GroupsList from './pages/social/GroupsList';
 import GroupDetails from './pages/social/GroupDetails';
 import Chat from './pages/social/Chat';
@@ -88,6 +89,7 @@ export default function App() {
               {/* Social Routes */}
               <Route path="/forum" element={<Forum />} />
               <Route path="/forum/:category" element={<Forum />} />
+              <Route path="/forum/new-post" element={<ProtectedRoute><NewPost /></ProtectedRoute>} />
               <Route path="/post/:postId" element={<PostView />} />
               <Route path="/groups" element={<ProtectedRoute><GroupsList /></ProtectedRoute>} />
               <Route path="/groups/:groupId" element={<ProtectedRoute><GroupDetails /></ProtectedRoute>} />

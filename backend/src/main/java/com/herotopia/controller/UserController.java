@@ -1,7 +1,7 @@
 package com.herotopia.controller;
 
 import com.herotopia.entity.User;
-import com.herotopia.repository.UserRepository;
+import com.herotopia.repository.*;
 import com.herotopia.security.services.UserDetailsImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -9,7 +9,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @CrossOrigin(origins = "*", maxAge = 3600)
 @RestController
@@ -17,6 +19,15 @@ import java.util.List;
 public class UserController {
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private PostRepository postRepository;
+
+    @Autowired
+    private InitiativeParticipantRepository initiativeParticipantRepository;
+
+    @Autowired
+    private OrderRepository orderRepository;
 
     @GetMapping("/me")
     public ResponseEntity<User> getCurrentUser(Authentication authentication) {
@@ -43,6 +54,16 @@ public class UserController {
         return ResponseEntity.ok(users);
     }
 
+    @GetMapping("/specialists")
+    public ResponseEntity<List<User>> getSpecialists() {
+        List<User> users = userRepository.findAll();
+        List<User> specialists = users.stream()
+                .filter(user -> user.getRole() == com.herotopia.entity.Role.SPECIALIST)
+                .peek(user -> user.setPassword(null))
+                .collect(java.util.stream.Collectors.toList());
+        return ResponseEntity.ok(specialists);
+    }
+
     @PutMapping("/me")
     public ResponseEntity<User> updateProfile(@RequestBody User userDetails, Authentication authentication) {
         UserDetailsImpl userDetailsImpl = (UserDetailsImpl) authentication.getPrincipal();
@@ -59,6 +80,23 @@ public class UserController {
         User updatedUser = userRepository.save(user);
         updatedUser.setPassword(null);
         return ResponseEntity.ok(updatedUser);
+    }
+
+    @GetMapping("/me/stats")
+    public ResponseEntity<Map<String, Object>> getUserStats(Authentication authentication) {
+        UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
+        Long userId = userDetails.getId();
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("greenPoints", user.getGreenPoints() != null ? user.getGreenPoints() : 0);
+        stats.put("forumPosts", postRepository.findByUserId(userId).size());
+        stats.put("initiativesJoined", initiativeParticipantRepository.findByUserId(userId).size());
+        stats.put("orders", orderRepository.findByBuyerId(userId).size());
+
+        return ResponseEntity.ok(stats);
     }
 
     @DeleteMapping("/{id}")

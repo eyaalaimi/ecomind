@@ -46,6 +46,11 @@ export default function PostView() {
     </div>;
   }
 
+  const author = post.user || {};
+  const authorName = author.username || 'Unknown User';
+  const authorAvatar = author.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(authorName)}&background=10b981&color=fff`;
+  const createdAt = post.createdAt ? new Date(post.createdAt).toLocaleDateString() : 'Recently';
+
   return (
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -59,23 +64,22 @@ export default function PostView() {
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 mb-6">
           {/* Post Header */}
           <div className="flex items-start space-x-4 mb-6">
-            <img src={post.avatar} alt={post.author} className="w-12 h-12 rounded-full object-cover" />
+            <img src={authorAvatar} alt={authorName} className="w-12 h-12 rounded-full object-cover" />
             <div className="flex-1">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-gray-900">{post.author}</p>
-                  <p className="text-gray-600 text-sm">{post.createdAt}</p>
+                  <p className="text-gray-900 font-medium">{authorName}</p>
+                  <p className="text-gray-600 text-sm">{createdAt}</p>
                 </div>
-                <span className="inline-flex items-center px-3 py-1 bg-green-100 text-green-600 rounded-full text-sm">
-                  {post.category}
-                </span>
               </div>
             </div>
           </div>
 
           {/* Post Content */}
-          <h1 className="text-gray-900 mb-4">{post.title}</h1>
           <p className="text-gray-700 mb-6 whitespace-pre-wrap">{post.content}</p>
+          {post.imageUrl && (
+            <img src={post.imageUrl} alt="Post" className="w-full rounded-lg mb-6 max-h-96 object-cover" />
+          )}
 
           {/* Actions */}
           <div className="flex items-center space-x-6 pt-6 border-t border-gray-200">
@@ -84,7 +88,7 @@ export default function PostView() {
               className={`flex items-center space-x-2 transition ${liked ? 'text-green-600' : 'text-gray-600 hover:text-green-600'}`}
             >
               <ThumbsUp className={`h-5 w-5 ${liked ? 'fill-current' : ''}`} />
-              <span>{post.likes + (liked ? 1 : 0)} likes</span>
+              <span>{(post.likesCount || 0) + (liked ? 1 : 0)} likes</span>
             </button>
             <div className="flex items-center space-x-2 text-gray-600">
               <MessageSquare className="h-5 w-5" />

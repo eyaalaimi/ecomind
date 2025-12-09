@@ -2,6 +2,7 @@ import { createContext, useContext, ReactNode, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '../store/store';
 import { setCredentials, logout as logoutAction } from '../store/slices/authSlice';
+import { authAPI } from '../services/api';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -33,49 +34,86 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (email: string, password: string) => {
     try {
-      // Mock API call - replace with actual API call to Spring Boot backend
-      // const response = await axios.post('/api/auth/login', { email, password });
+      // Use email as username (backend expects username)
+      const response = await authAPI.signin(email, password) as any;
       
-      // Mock response
-      const mockUser = {
-        id: '1',
-        email,
-        name: email.split('@')[0],
-        role: 'USER' as const,
-        avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400',
-        greenPoints: 150,
-      };
-      const mockToken = 'mock-jwt-token-' + Date.now();
-      
-      dispatch(setCredentials({ user: mockUser, token: mockToken }));
-    } catch (error) {
-      throw new Error('Login failed');
+      if (response.token) {
+        // Map backend response to frontend user format
+        const user = {
+          id: response.id.toString(),
+          email: response.email,
+          username: response.username,
+          name: response.username,
+          role: response.roles && response.roles.length > 0 
+            ? response.roles[0].replace('ROLE_', '') 
+            : 'USER',
+          avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400',
+          greenPoints: 0, // Backend doesn't return this, will need to fetch from user profile
+        };
+        
+        // Store token and user
+        localStorage.setItem('token', response.token);
+        localStorage.setItem('user', JSON.stringify(user));
+        
+        dispatch(setCredentials({ user, token: response.token }));
+      } else {
+        throw new Error('No token received from server');
+      }
+    } catch (error: any) {
+      throw new Error(error.message || 'Login failed');
     }
   };
 
   const register = async (data: any) => {
     try {
-      // Mock API call - replace with actual API call to Spring Boot backend
-      // const response = await axios.post('/api/auth/register', data);
+      // Generate username from email or use provided name
+      const username = data.username || data.email?.split('@')[0] || data.name;
       
-      // Mock response
-      const mockUser = {
-        id: Date.now().toString(),
+      // Map frontend registration data to backend format
+      const signupData = {
+        username: username,
         email: data.email,
-        name: data.name,
-        role: data.role || 'USER' as const,
-        avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400',
-        greenPoints: 0,
+        password: data.password,
+        role: data.role ? data.role.toUpperCase() : undefined,
       };
-      const mockToken = 'mock-jwt-token-' + Date.now();
       
-      dispatch(setCredentials({ user: mockUser, token: mockToken }));
-    } catch (error) {
-      throw new Error('Registration failed');
+      const response = await authAPI.signup(signupData) as any;
+      
+      // After successful registration, automatically log in using username
+      if (response.message) {
+        // Registration successful, now login with username (backend expects username, not email)
+        const loginResponse = await authAPI.signin(username, data.password) as any;
+        
+        if (loginResponse.token) {
+          const user = {
+            id: loginResponse.id.toString(),
+            email: loginResponse.email,
+            username: loginResponse.username,
+            name: loginResponse.username,
+            role: loginResponse.roles && loginResponse.roles.length > 0 
+              ? loginResponse.roles[0].replace('ROLE_', '') 
+              : 'USER',
+            avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400',
+            greenPoints: 0,
+          };
+          
+          localStorage.setItem('token', loginResponse.token);
+          localStorage.setItem('user', JSON.stringify(user));
+          
+          dispatch(setCredentials({ user, token: loginResponse.token }));
+        }
+      } else {
+        throw new Error('Registration failed');
+      }
+    } catch (error: any) {
+      throw new Error(error.message || 'Registration failed');
     }
   };
 
   const logout = () => {
+    // Clear localStorage
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
     dispatch(logoutAction());
   };
 
